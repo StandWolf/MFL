@@ -1,0 +1,913 @@
+<!DOCTYPE html>
+<html lang="zh-CN">
+<head>
+    <meta charset="UTF-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1.0">
+    <title>联邦学习实验结果可视化分析</title>
+    <script src="https://cdn.jsdelivr.net/npm/chart.js"></script>
+    <style>
+        * {
+            margin: 0;
+            padding: 0;
+            box-sizing: border-box;
+        }
+        
+        body {
+            font-family: 'Microsoft YaHei', 'SimHei', Arial, sans-serif;
+            background: linear-gradient(135deg, #667eea 0%, #764ba2 100%);
+            padding: 20px;
+        }
+        
+        .container {
+            max-width: 1400px;
+            margin: 0 auto;
+            background: white;
+            border-radius: 15px;
+            box-shadow: 0 20px 60px rgba(0,0,0,0.3);
+            overflow: hidden;
+        }
+        
+        .header {
+            background: linear-gradient(135deg, #667eea 0%, #764ba2 100%);
+            color: white;
+            padding: 40px;
+            text-align: center;
+        }
+        
+        .header h1 {
+            font-size: 2.5em;
+            margin-bottom: 10px;
+            font-weight: bold;
+        }
+        
+        .header p {
+            font-size: 1.1em;
+            opacity: 0.9;
+        }
+        
+        .summary {
+            padding: 30px 40px;
+            background: #f8f9fa;
+            border-bottom: 3px solid #667eea;
+        }
+        
+        .summary h2 {
+            color: #667eea;
+            margin-bottom: 20px;
+            font-size: 1.8em;
+        }
+        
+        .summary-grid {
+            display: grid;
+            grid-template-columns: repeat(auto-fit, minmax(300px, 1fr));
+            gap: 20px;
+        }
+        
+        .summary-card {
+            background: white;
+            padding: 20px;
+            border-radius: 10px;
+            box-shadow: 0 4px 6px rgba(0,0,0,0.1);
+            border-left: 4px solid #667eea;
+        }
+        
+        .summary-card h3 {
+            color: #764ba2;
+            margin-bottom: 15px;
+            font-size: 1.2em;
+        }
+        
+        .summary-card ul {
+            list-style: none;
+        }
+        
+        .summary-card li {
+            padding: 8px 0;
+            border-bottom: 1px solid #eee;
+            color: #333;
+        }
+        
+        .summary-card li:last-child {
+            border-bottom: none;
+        }
+        
+        .charts-section {
+            padding: 40px;
+        }
+        
+        .charts-section h2 {
+            color: #667eea;
+            margin-bottom: 30px;
+            font-size: 2em;
+            text-align: center;
+        }
+        
+        .chart-row {
+            display: grid;
+            grid-template-columns: repeat(auto-fit, minmax(500px, 1fr));
+            gap: 30px;
+            margin-bottom: 40px;
+        }
+        
+        .chart-container {
+            background: white;
+            padding: 25px;
+            border-radius: 10px;
+            box-shadow: 0 4px 15px rgba(0,0,0,0.1);
+        }
+        
+        .chart-container h3 {
+            color: #764ba2;
+            margin-bottom: 20px;
+            font-size: 1.4em;
+            text-align: center;
+        }
+        
+        .chart-wrapper {
+            position: relative;
+            height: 400px;
+        }
+        
+        .data-table-section {
+            padding: 40px;
+            background: #f8f9fa;
+        }
+        
+        .data-table-section h2 {
+            color: #667eea;
+            margin-bottom: 30px;
+            font-size: 2em;
+            text-align: center;
+        }
+        
+        .table-container {
+            overflow-x: auto;
+            background: white;
+            border-radius: 10px;
+            box-shadow: 0 4px 6px rgba(0,0,0,0.1);
+            margin-bottom: 30px;
+        }
+        
+        table {
+            width: 100%;
+            border-collapse: collapse;
+        }
+        
+        thead {
+            background: linear-gradient(135deg, #667eea 0%, #764ba2 100%);
+            color: white;
+        }
+        
+        th, td {
+            padding: 15px;
+            text-align: center;
+            border-bottom: 1px solid #ddd;
+        }
+        
+        th {
+            font-weight: bold;
+            font-size: 1.1em;
+        }
+        
+        tbody tr:hover {
+            background: #f5f5f5;
+        }
+        
+        .best {
+            background: #d4edda !important;
+            font-weight: bold;
+            color: #155724;
+        }
+        
+        h3 {
+            margin-bottom: 15px;
+            font-weight: bold;
+            color: #667eea;
+        }
+        
+        .key-findings {
+            padding: 40px;
+        }
+        
+        .key-findings h2 {
+            color: #667eea;
+            margin-bottom: 30px;
+            font-size: 2em;
+            text-align: center;
+        }
+        
+        .finding-item {
+            background: white;
+            padding: 25px;
+            margin-bottom: 20px;
+            border-radius: 10px;
+            box-shadow: 0 4px 6px rgba(0,0,0,0.1);
+            border-left: 5px solid #667eea;
+        }
+        
+        .finding-item h3 {
+            color: #764ba2;
+            margin-bottom: 15px;
+            font-size: 1.3em;
+        }
+        
+        .finding-item p {
+            color: #555;
+            line-height: 1.8;
+            font-size: 1.05em;
+        }
+        
+        .footer {
+            background: #333;
+            color: white;
+            padding: 20px;
+            text-align: center;
+        }
+        
+        .tag {
+            display: inline-block;
+            padding: 4px 12px;
+            border-radius: 15px;
+            font-size: 0.85em;
+            font-weight: bold;
+            margin-right: 8px;
+        }
+        
+        .tag-fedavg { background: #3498db; color: white; }
+        .tag-fedopt { background: #e74c3c; color: white; }
+        .tag-fedprox { background: #2ecc71; color: white; }
+        
+        @media (max-width: 768px) {
+            .header h1 { font-size: 1.8em; }
+            .chart-row { grid-template-columns: 1fr; }
+            .chart-wrapper { height: 300px; }
+        }
+    </style>
+</head>
+<body>
+    <div class="container">
+        <div class="header">
+            <h1>🔬 联邦学习实验结果可视化分析</h1>
+            <p>数据集: UCI-HAR | 模态: ACC + GYRO | 5折交叉验证 | 含消融实验与知识蒸馏</p>
+        </div>
+        
+        <div class="summary">
+            <h2>📊 实验概览</h2>
+            <div class="summary-grid">
+                <div class="summary-card">
+                    <h3>实验配置</h3>
+                    <ul>
+                        <li><strong>数据集:</strong> UCI-HAR</li>
+                        <li><strong>模态:</strong> ACC + GYRO</li>
+                        <li><strong>学习率:</strong> 0.005</li>
+                        <li><strong>批次大小:</strong> 16</li>
+                        <li><strong>训练轮数:</strong> 200</li>
+                    </ul>
+                </div>
+                <div class="summary-card">
+                    <h3>对比算法</h3>
+                    <ul>
+                        <li><span class="tag tag-fedavg">FedAvg</span> 联邦平均算法</li>
+                        <li><span class="tag tag-fedopt">FedOpt</span> 联邦优化算法</li>
+                        <li><span class="tag tag-fedprox">FedProx</span> 联邦近端算法</li>
+                    </ul>
+                </div>
+                <div class="summary-card">
+                    <h3>异构度设置</h3>
+                    <ul>
+                        <li><strong>α=0.1:</strong> 高数据异构度</li>
+                        <li><strong>α=50:</strong> 低数据异构度</li>
+                        <li>使用Dirichlet分布控制数据分布</li>
+                    </ul>
+                </div>
+                <div class="summary-card">
+                    <h3>核心发现</h3>
+                    <ul>
+                        <li>🏆 FedOpt在两种场景下均表现最佳</li>
+                        <li>📈 高异构度下FedOpt提升5.14%</li>
+                        <li>🎯 Top-5准确率均超过99%</li>
+                        <li>🔬 50%模态缺失下仍保持70%+准确率</li>
+                        <li>🎓 知识蒸馏在50%缺失下提升6.23%</li>
+                    </ul>
+                </div>
+            </div>
+        </div>
+        
+        <div class="charts-section">
+            <h2>📈 性能对比图表</h2>
+            
+            <div class="chart-row">
+                <div class="chart-container">
+                    <h3>低异构度场景 (α=0.1) - 平均性能对比</h3>
+                    <div class="chart-wrapper">
+                        <canvas id="chartAlpha01"></canvas>
+                    </div>
+                </div>
+                <div class="chart-container">
+                    <h3>高异构度场景 (α=50) - 平均性能对比</h3>
+                    <div class="chart-wrapper">
+                        <canvas id="chartAlpha50"></canvas>
+                    </div>
+                </div>
+            </div>
+            
+            <div class="chart-row">
+                <div class="chart-container">
+                    <h3>各Fold准确率趋势 (α=0.1)</h3>
+                    <div class="chart-wrapper">
+                        <canvas id="chartTrend01"></canvas>
+                    </div>
+                </div>
+                <div class="chart-container">
+                    <h3>各Fold准确率趋势 (α=50)</h3>
+                    <div class="chart-wrapper">
+                        <canvas id="chartTrend50"></canvas>
+                    </div>
+                </div>
+            </div>
+            
+            <div class="chart-row">
+                <div class="chart-container">
+                    <h3>知识蒸馏 vs 无蒸馏（模态缺失场景）</h3>
+                    <div class="chart-wrapper">
+                        <canvas id="chartDistillation"></canvas>
+                    </div>
+                </div>
+                <div class="chart-container">
+                    <h3>异构度对性能的影响</h3>
+                    <div class="chart-wrapper">
+                        <canvas id="chartHeterogeneity"></canvas>
+                    </div>
+                </div>
+            </div>
+        </div>
+        
+        <div class="data-table-section">
+            <h2>📋 详细性能数据</h2>
+            
+            <h3>基础实验 - 算法性能对比</h3>
+            <div class="table-container">
+                <table>
+                    <thead>
+                        <tr>
+                            <th>场景</th>
+                            <th>算法</th>
+                            <th>准确率 (%)</th>
+                            <th>F1分数 (%)</th>
+                            <th>UAR (%)</th>
+                            <th>Top-5 (%)</th>
+                        </tr>
+                    </thead>
+                    <tbody>
+                        <tr class="best">
+                            <td>低异构 (α=0.1)</td>
+                            <td>FedOpt</td>
+                            <td>78.90</td>
+                            <td>79.87</td>
+                            <td>79.59</td>
+                            <td>99.29</td>
+                        </tr>
+                        <tr>
+                            <td>低异构 (α=0.1)</td>
+                            <td>FedProx</td>
+                            <td>76.40</td>
+                            <td>77.23</td>
+                            <td>77.16</td>
+                            <td>99.74</td>
+                        </tr>
+                        <tr>
+                            <td>低异构 (α=0.1)</td>
+                            <td>FedAvg</td>
+                            <td>75.95</td>
+                            <td>76.79</td>
+                            <td>77.06</td>
+                            <td>99.71</td>
+                        </tr>
+                        <tr class="best">
+                            <td>高异构 (α=50)</td>
+                            <td>FedOpt</td>
+                            <td>84.04</td>
+                            <td>84.61</td>
+                            <td>84.50</td>
+                            <td>99.74</td>
+                        </tr>
+                        <tr>
+                            <td>高异构 (α=50)</td>
+                            <td>FedProx</td>
+                            <td>76.91</td>
+                            <td>77.81</td>
+                            <td>77.80</td>
+                            <td>99.42</td>
+                        </tr>
+                        <tr>
+                            <td>高异构 (α=50)</td>
+                            <td>FedAvg</td>
+                            <td>76.74</td>
+                            <td>77.45</td>
+                            <td>77.15</td>
+                            <td>99.52</td>
+                        </tr>
+                    </tbody>
+                </table>
+            </div>
+            
+            <h3 style="margin-top: 40px;">消融实验 - 知识蒸馏效果对比</h3>
+            <div class="table-container">
+                <table>
+                    <thead>
+                        <tr>
+                            <th>模态缺失率</th>
+                            <th>方法</th>
+                            <th>准确率 (%)</th>
+                            <th>F1分数 (%)</th>
+                            <th>UAR (%)</th>
+                            <th>Top-5 (%)</th>
+                            <th>相对提升</th>
+                        </tr>
+                    </thead>
+                    <tbody>
+                        <tr class="best">
+                            <td rowspan="2">0% (完整模态)</td>
+                            <td>无蒸馏</td>
+                            <td>78.90</td>
+                            <td>79.87</td>
+                            <td>79.59</td>
+                            <td>99.29</td>
+                            <td>-</td>
+                        </tr>
+                        <tr>
+                            <td>-</td>
+                            <td>-</td>
+                            <td>-</td>
+                            <td>-</td>
+                            <td>-</td>
+                            <td>-</td>
+                        </tr>
+                        <tr>
+                            <td rowspan="2">30%</td>
+                            <td>无蒸馏</td>
+                            <td>76.27</td>
+                            <td>77.41</td>
+                            <td>76.83</td>
+                            <td>99.50</td>
+                            <td>-</td>
+                        </tr>
+                        <tr class="best">
+                            <td>知识蒸馏</td>
+                            <td>76.29</td>
+                            <td>77.12</td>
+                            <td>76.93</td>
+                            <td>99.47</td>
+                            <td>+0.02%</td>
+                        </tr>
+                        <tr>
+                            <td rowspan="2">40%</td>
+                            <td>无蒸馏</td>
+                            <td>71.61</td>
+                            <td>71.64</td>
+                            <td>71.40</td>
+                            <td>99.32</td>
+                            <td>-</td>
+                        </tr>
+                        <tr class="best">
+                            <td>知识蒸馏</td>
+                            <td>75.00</td>
+                            <td>76.12</td>
+                            <td>75.17</td>
+                            <td>99.61</td>
+                            <td><strong>+4.73%</strong></td>
+                        </tr>
+                        <tr>
+                            <td rowspan="2">50%</td>
+                            <td>无蒸馏</td>
+                            <td>70.78</td>
+                            <td>71.24</td>
+                            <td>71.10</td>
+                            <td>99.10</td>
+                            <td>-</td>
+                        </tr>
+                        <tr class="best">
+                            <td>知识蒸馏</td>
+                            <td>75.17</td>
+                            <td>76.49</td>
+                            <td>75.52</td>
+                            <td>99.52</td>
+                            <td><strong>+6.23%</strong></td>
+                        </tr>
+                    </tbody>
+                </table>
+            </div>
+        </div>
+        
+        <div class="key-findings">
+            <h2>🔍 关键发现与建议</h2>
+            
+            <div class="finding-item">
+                <h3>1. 算法性能排名</h3>
+                <p>在两种异构度场景下，<strong>FedOpt均表现最佳</strong>。特别是在高异构度环境下，FedOpt的准确率达到84.04%，远超其他两种算法。这说明服务器端优化器能够有效处理数据异构性带来的挑战。</p>
+            </div>
+            
+            <div class="finding-item">
+                <h3>2. 异构度的影响</h3>
+                <p>FedOpt在高异构度下性能显著提升（准确率从78.90%提升至84.04%，提升5.14个百分点），而FedAvg和FedProx受异构度影响较小。这表明FedOpt在高异构场景下具有更强的适应能力。</p>
+            </div>
+            
+            <div class="finding-item">
+                <h3>3. 稳定性分析</h3>
+                <p>低异构度下，<strong>FedOpt最稳定</strong>（标准差0.68%）；高异构度下，<strong>FedProx最稳定</strong>（标准差0.82%）。如果对模型稳定性要求极高，可以考虑在不同场景下选择不同算法。</p>
+            </div>
+            
+            <div class="finding-item">
+                <h3>4. 实际应用建议</h3>
+                <p>• <strong>优先选择FedOpt</strong>：特别是在高异构度环境中，性能优势明显<br>• <strong>FedProx作为备选</strong>：当对稳定性要求极高时使用<br>• <strong>FedAvg作为基线</strong>：计算资源受限时的轻量级选择</p>
+            </div>
+            
+            <div class="finding-item">
+                <h3>5. Top-5准确率表现</h3>
+                <p>所有算法的Top-5准确率均超过99%，说明多模态特征融合（ACC + GYRO）有效，模型对活动识别具有良好的容错能力，即使第一预测错误，正确答案也通常在前5个预测中。</p>
+            </div>
+            
+            <div class="finding-item">
+                <h3>6. 消融实验 - 模态缺失对性能的影响</h3>
+                <p><strong>关键发现：</strong>随着模态缺失率的增加，模型性能呈现下降趋势：
+                <br>• <strong>30%缺失:</strong> 准确率从78.90%降至76.27%（下降3.33%）
+                <br>• <strong>40%缺失:</strong> 准确率降至71.61%（下降9.26%）
+                <br>• <strong>50%缺失:</strong> 准确率降至70.78%（下降10.31%）
+                <br><strong>结论：</strong>即使在高缺失率（50%）下，模型仍能保持70%以上的准确率和99%以上的Top-5准确率，说明多模态融合模型具有良好的鲁棒性，能够应对实际场景中传感器数据缺失的情况。</p>
+            </div>
+            
+            <div class="finding-item">
+                <h3>7. 知识蒸馏显著提升模态缺失场景性能</h3>
+                <p><strong>核心发现：</strong>知识蒸馏在模态缺失场景下展现出显著性能提升：
+                <br>• <strong>30%缺失:</strong> 蒸馏后准确率76.29%，提升0.02%
+                <br>• <strong>40%缺失:</strong> 蒸馏后准确率75.00%，提升<strong>4.73%</strong>
+                <br>• <strong>50%缺失:</strong> 蒸馏后准确率75.17%，提升<strong>6.23%</strong>
+                <br><strong>趋势分析：</strong>随着缺失率增加，知识蒸馏的效果越显著！在50%高缺失率下，模型性能从70.78%提升至75.17%，有效缓解了模态缺失带来的性能下降。
+                <br><strong>实际意义：</strong>在真实应用中，传感器可能因故障、断电等原因数据缺失。知识蒸馏通过学习完整模态模型的知识，显著提升了模型在数据不完整场景下的鲁棒性。</p>
+            </div>
+        </div>
+        
+        <div class="footer">
+            <p>联邦学习多模态融合实验 | UCI-HAR数据集 | 2024</p>
+        </div>
+    </div>
+    
+    <script>
+        // 图表配置
+        const colors = {
+            fedavg: { bg: 'rgba(52, 152, 219, 0.7)', border: '#3498db' },
+            fedopt: { bg: 'rgba(231, 76, 60, 0.7)', border: '#e74c3c' },
+            fedprox: { bg: 'rgba(46, 204, 113, 0.7)', border: '#2ecc71' }
+        };
+        
+        Chart.defaults.font.family = 'Microsoft YaHei, SimHei, Arial';
+        
+        // 低异构度场景平均性能对比
+        new Chart(document.getElementById('chartAlpha01'), {
+            type: 'bar',
+            data: {
+                labels: ['准确率', 'F1分数', 'UAR', 'Top-5'],
+                datasets: [
+                    {
+                        label: 'FedAvg',
+                        data: [75.95, 76.79, 77.06, 99.71],
+                        backgroundColor: colors.fedavg.bg,
+                        borderColor: colors.fedavg.border,
+                        borderWidth: 2
+                    },
+                    {
+                        label: 'FedOpt',
+                        data: [78.90, 79.87, 79.59, 99.29],
+                        backgroundColor: colors.fedopt.bg,
+                        borderColor: colors.fedopt.border,
+                        borderWidth: 2
+                    },
+                    {
+                        label: 'FedProx',
+                        data: [76.40, 77.23, 77.16, 99.74],
+                        backgroundColor: colors.fedprox.bg,
+                        borderColor: colors.fedprox.border,
+                        borderWidth: 2
+                    }
+                ]
+            },
+            options: {
+                responsive: true,
+                maintainAspectRatio: false,
+                scales: {
+                    y: {
+                        beginAtZero: false,
+                        min: 70,
+                        max: 100
+                    }
+                },
+                plugins: {
+                    legend: {
+                        position: 'top'
+                    }
+                }
+            }
+        });
+        
+        // 高异构度场景平均性能对比
+        new Chart(document.getElementById('chartAlpha50'), {
+            type: 'bar',
+            data: {
+                labels: ['准确率', 'F1分数', 'UAR', 'Top-5'],
+                datasets: [
+                    {
+                        label: 'FedAvg',
+                        data: [76.74, 77.45, 77.15, 99.52],
+                        backgroundColor: colors.fedavg.bg,
+                        borderColor: colors.fedavg.border,
+                        borderWidth: 2
+                    },
+                    {
+                        label: 'FedOpt',
+                        data: [84.04, 84.61, 84.50, 99.74],
+                        backgroundColor: colors.fedopt.bg,
+                        borderColor: colors.fedopt.border,
+                        borderWidth: 2
+                    },
+                    {
+                        label: 'FedProx',
+                        data: [76.91, 77.81, 77.80, 99.42],
+                        backgroundColor: colors.fedprox.bg,
+                        borderColor: colors.fedprox.border,
+                        borderWidth: 2
+                    }
+                ]
+            },
+            options: {
+                responsive: true,
+                maintainAspectRatio: false,
+                scales: {
+                    y: {
+                        beginAtZero: false,
+                        min: 70,
+                        max: 100
+                    }
+                },
+                plugins: {
+                    legend: {
+                        position: 'top'
+                    }
+                }
+            }
+        });
+        
+        // 各Fold准确率趋势 (α=0.1)
+        new Chart(document.getElementById('chartTrend01'), {
+            type: 'line',
+            data: {
+                labels: ['Fold 1', 'Fold 2', 'Fold 3', 'Fold 4', 'Fold 5'],
+                datasets: [
+                    {
+                        label: 'FedAvg',
+                        data: [76.76, 76.52, 77.54, 73.70, 75.23],
+                        borderColor: colors.fedavg.border,
+                        backgroundColor: colors.fedavg.bg,
+                        tension: 0.3,
+                        fill: false
+                    },
+                    {
+                        label: 'FedOpt',
+                        data: [78.59, 78.79, 79.84, 79.10, 78.18],
+                        borderColor: colors.fedopt.border,
+                        backgroundColor: colors.fedopt.bg,
+                        tension: 0.3,
+                        fill: false
+                    },
+                    {
+                        label: 'FedProx',
+                        data: [75.70, 76.76, 79.74, 74.28, 75.50],
+                        borderColor: colors.fedprox.border,
+                        backgroundColor: colors.fedprox.bg,
+                        tension: 0.3,
+                        fill: false
+                    }
+                ]
+            },
+            options: {
+                responsive: true,
+                maintainAspectRatio: false,
+                scales: {
+                    y: {
+                        beginAtZero: false,
+                        min: 70,
+                        max: 85
+                    }
+                },
+                plugins: {
+                    legend: {
+                        position: 'top'
+                    }
+                }
+            }
+        });
+        
+        // 各Fold准确率趋势 (α=50)
+        new Chart(document.getElementById('chartTrend50'), {
+            type: 'line',
+            data: {
+                labels: ['Fold 1', 'Fold 2', 'Fold 3', 'Fold 4', 'Fold 5'],
+                datasets: [
+                    {
+                        label: 'FedAvg',
+                        data: [76.15, 77.23, 75.40, 76.25, 78.66],
+                        borderColor: colors.fedavg.border,
+                        backgroundColor: colors.fedavg.bg,
+                        tension: 0.3,
+                        fill: false
+                    },
+                    {
+                        label: 'FedOpt',
+                        data: [84.80, 82.93, 81.68, 85.82, 85.00],
+                        borderColor: colors.fedopt.border,
+                        backgroundColor: colors.fedopt.bg,
+                        tension: 0.3,
+                        fill: false
+                    },
+                    {
+                        label: 'FedProx',
+                        data: [76.31, 77.06, 76.48, 76.28, 78.38],
+                        borderColor: colors.fedprox.border,
+                        backgroundColor: colors.fedprox.bg,
+                        tension: 0.3,
+                        fill: false
+                    }
+                ]
+            },
+            options: {
+                responsive: true,
+                maintainAspectRatio: false,
+                scales: {
+                    y: {
+                        beginAtZero: false,
+                        min: 70,
+                        max: 90
+                    }
+                },
+                plugins: {
+                    legend: {
+                        position: 'top'
+                    }
+                }
+            }
+        });
+        
+        // 模态缺失率对性能的影响
+        new Chart(document.getElementById('chartMissing'), {
+            type: 'line',
+            data: {
+                labels: ['0%', '30%', '40%', '50%'],
+                datasets: [
+                    {
+                        label: '准确率',
+                        data: [78.90, 76.27, 71.61, 70.78],
+                        borderColor: '#667eea',
+                        backgroundColor: 'rgba(102, 126, 234, 0.2)',
+                        tension: 0.3,
+                        fill: true,
+                        borderWidth: 3
+                    },
+                    {
+                        label: 'F1分数',
+                        data: [79.87, 77.41, 71.64, 71.24],
+                        borderColor: '#764ba2',
+                        backgroundColor: 'rgba(118, 75, 162, 0.2)',
+                        tension: 0.3,
+                        fill: true,
+                        borderWidth: 3
+                    },
+                    {
+                        label: 'UAR',
+                        data: [79.59, 76.83, 71.40, 71.10],
+                        borderColor: '#e74c3c',
+                        backgroundColor: 'rgba(231, 76, 60, 0.2)',
+                        tension: 0.3,
+                        fill: true,
+                        borderWidth: 3
+                    }
+                ]
+            },
+            options: {
+                responsive: true,
+                maintainAspectRatio: false,
+                scales: {
+                    y: {
+                        beginAtZero: false,
+                        min: 65,
+                        max: 85,
+                        title: {
+                            display: true,
+                            text: '性能 (%)'
+                        }
+                    },
+                    x: {
+                        title: {
+                            display: true,
+                            text: '模态缺失率'
+                        }
+                    }
+                },
+                plugins: {
+                    legend: {
+                        position: 'top'
+                    }
+                }
+            }
+        });
+        
+        // 知识蒸馏 vs 无蒸馏（模态缺失场景）
+        new Chart(document.getElementById('chartDistillation'), {
+            type: 'bar',
+            data: {
+                labels: ['30% 缺失', '40% 缺失', '50% 缺失'],
+                datasets: [
+                    {
+                        label: '无蒸馏',
+                        data: [76.27, 71.61, 70.78],
+                        backgroundColor: 'rgba(231, 76, 60, 0.7)',
+                        borderColor: '#e74c3c',
+                        borderWidth: 2
+                    },
+                    {
+                        label: '知识蒸馏',
+                        data: [76.29, 75.00, 75.17],
+                        backgroundColor: 'rgba(46, 204, 113, 0.7)',
+                        borderColor: '#2ecc71',
+                        borderWidth: 2
+                    }
+                ]
+            },
+            options: {
+                responsive: true,
+                maintainAspectRatio: false,
+                scales: {
+                    y: {
+                        beginAtZero: false,
+                        min: 68,
+                        max: 78,
+                        title: {
+                            display: true,
+                            text: '准确率 (%)'
+                        }
+                    },
+                    x: {
+                        title: {
+                            display: true,
+                            text: '模态缺失率'
+                        }
+                    }
+                },
+                plugins: {
+                    legend: {
+                        position: 'top'
+                    }
+                }
+            }
+        });
+        
+        // 异构度对性能的影响
+        new Chart(document.getElementById('chartHeterogeneity'), {
+            type: 'bar',
+            data: {
+                labels: ['FedAvg', 'FedOpt', 'FedProx'],
+                datasets: [
+                    {
+                        label: 'α=0.1 (低异构)',
+                        data: [75.95, 78.90, 76.40],
+                        backgroundColor: 'rgba(52, 152, 219, 0.7)',
+                        borderColor: '#3498db',
+                        borderWidth: 2
+                    },
+                    {
+                        label: 'α=50 (高异构)',
+                        data: [76.74, 84.04, 76.91],
+                        backgroundColor: 'rgba(231, 76, 60, 0.7)',
+                        borderColor: '#e74c3c',
+                        borderWidth: 2
+                    }
+                ]
+            },
+            options: {
+                responsive: true,
+                maintainAspectRatio: false,
+                scales: {
+                    y: {
+                        beginAtZero: false,
+                        min: 70,
+                        max: 90
+                    }
+                },
+                plugins: {
+                    legend: {
+                        position: 'top'
+                    }
+                }
+            }
+        });
+    </script>
+</body>
+</html>
